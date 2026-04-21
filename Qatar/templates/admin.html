@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qatar Foundation Admin Portal</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='admin.css') }}">
+</head>
+<body>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-messages">
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% if logged_in %}
+    <div class="dashboard-container">
+        <header class="topbar">
+            <div>
+                <h1>Admin Dashboard</h1>
+                <p>Welcome, {{ admin_name }}</p>
+            </div>
+            <a class="logout-btn" href="{{ url_for('logout') }}">Logout</a>
+        </header>
+
+        <main class="dashboard-main">
+            <section class="card">
+                <h2>Create Opportunity</h2>
+                <form id="opportunityForm" method="POST" action="{{ url_for('create_opportunity') }}">
+                    <div class="grid-2">
+                        <input type="text" name="name" placeholder="Opportunity Name" required>
+                        <input type="text" name="duration" placeholder="Duration (e.g. 10 weeks)" required>
+                    </div>
+
+                    <div class="grid-2">
+                        <input type="date" name="start_date" required>
+                        <input type="text" name="category" placeholder="Category" required>
+                    </div>
+
+                    <textarea name="description" placeholder="Description" required></textarea>
+                    <input type="text" name="skills" placeholder="Skills (comma separated)" required>
+                    <textarea name="future_opportunities" placeholder="Future Opportunities" required></textarea>
+                    <input type="number" name="maximum_applicants" placeholder="Maximum Applicants">
+
+                    <button type="submit" class="primary-btn">Create Opportunity</button>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>Your Opportunities</h2>
+                <div class="opportunities-grid" id="opportunitiesGrid">
+                    {% if opportunities %}
+                        {% for opp in opportunities %}
+                            <div class="opportunity-card" id="opportunity-{{ opp.id }}">
+                                <h3>{{ opp.name }}</h3>
+                                <p><strong>Category:</strong> {{ opp.category }}</p>
+                                <p><strong>Duration:</strong> {{ opp.duration }}</p>
+                                <p><strong>Start Date:</strong> {{ opp.start_date }}</p>
+
+                                <details>
+                                    <summary>View Details</summary>
+                                    <p><strong>Description:</strong> {{ opp.description }}</p>
+                                    <p><strong>Skills:</strong> {{ opp.skills }}</p>
+                                    <p><strong>Future Opportunities:</strong> {{ opp.future_opportunities }}</p>
+                                    <p><strong>Max Applicants:</strong> {{ opp.maximum_applicants if opp.maximum_applicants else "Not specified" }}</p>
+                                </details>
+
+                                <details>
+                                    <summary>Edit Opportunity</summary>
+                                    <form class="edit-form" data-id="{{ opp.id }}" method="POST" action="{{ url_for('edit_opportunity', opportunity_id=opp.id) }}">
+                                        <input type="text" name="name" value="{{ opp.name }}" required>
+                                        <input type="text" name="duration" value="{{ opp.duration }}" required>
+                                        <input type="date" name="start_date" value="{{ opp.start_date }}" required>
+                                        <textarea name="description" required>{{ opp.description }}</textarea>
+                                        <input type="text" name="skills" value="{{ opp.skills }}" required>
+                                        <input type="text" name="category" value="{{ opp.category }}" required>
+                                        <textarea name="future_opportunities" required>{{ opp.future_opportunities }}</textarea>
+                                        <input type="number" name="maximum_applicants" value="{{ opp.maximum_applicants if opp.maximum_applicants else '' }}">
+                                        <button type="submit" class="secondary-btn">Save Changes</button>
+                                    </form>
+                                </details>
+
+                                <form class="delete-form" data-id="{{ opp.id }}" method="POST" action="{{ url_for('delete_opportunity', opportunity_id=opp.id) }}">
+                                    <button type="submit" class="danger-btn">Delete</button>
+                                </form>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p id="emptyState">No opportunities created yet.</p>
+                    {% endif %}
+                </div>
+            </section>
+        </main>
+    </div>
+
+    {% else %}
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="tabs">
+                <button class="tab-btn active" type="button" onclick="showAuthPage('loginPage', this)">Login</button>
+                <button class="tab-btn" type="button" onclick="showAuthPage('signupPage', this)">Signup</button>
+                <button class="tab-btn" type="button" onclick="showAuthPage('forgotPage', this)">Forgot Password</button>
+            </div>
+
+            <div id="loginPage" class="auth-page active">
+                <h2>Login</h2>
+                <form method="POST" action="{{ url_for('login') }}">
+                    <input type="email" name="email" placeholder="Email" required>
+                    <input type="password" name="password" placeholder="Password" required>
+                    <label class="remember-row">
+                        <input type="checkbox" name="remember">
+                        <span>Remember Me</span>
+                    </label>
+                    <button type="submit" class="primary-btn">Login</button>
+                </form>
+            </div>
+
+            <div id="signupPage" class="auth-page">
+                <h2>Create Account</h2>
+                <form method="POST" action="{{ url_for('signup') }}">
+                    <input type="text" name="full_name" placeholder="Full Name" required>
+                    <input type="email" name="email" placeholder="Email" required>
+                    <input type="password" name="password" placeholder="Password" required>
+                    <input type="password" name="confirm_password" placeholder="Confirm Password" required>
+                    <button type="submit" class="primary-btn">Sign Up</button>
+                </form>
+            </div>
+
+            <div id="forgotPage" class="auth-page">
+                <h2>Forgot Password</h2>
+                <form method="POST" action="{{ url_for('forgot_password') }}">
+                    <input type="email" name="email" placeholder="Enter your email" required>
+                    <button type="submit" class="primary-btn">Generate Reset Link</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='admin.js') }}"></script>
+</body>
+</html>
